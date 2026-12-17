@@ -1,0 +1,117 @@
+{
+  "features": [
+    "first_sim",
+    "first_alias",
+    "first_conflict",
+    "last_sim",
+    "last_exact",
+    "dob_exact",
+    "dob_close",
+    "dob_conflict",
+    "phone_match",
+    "phone_conflict",
+    "email_match",
+    "email_conflict",
+    "tax_match",
+    "tax_conflict",
+    "address_sim",
+    "zip_match",
+    "account_match",
+    "name_and_dob",
+    "ids_agree",
+    "ids_disagree",
+    "name_dob_address",
+    "no_ids_shared"
+  ],
+  "intercept": -3.11874,
+  "weights": {
+    "first_sim": 2.01277,
+    "first_alias": 0.0218,
+    "first_conflict": -3.47652,
+    "last_sim": 3.46213,
+    "last_exact": -2.58367,
+    "dob_exact": 1.67445,
+    "dob_close": 0.58157,
+    "dob_conflict": -2.814,
+    "phone_match": 0.10844,
+    "phone_conflict": -0.4533,
+    "email_match": 1.47581,
+    "email_conflict": -0.52584,
+    "tax_match": 2.33183,
+    "tax_conflict": -3.4188,
+    "address_sim": 0.32237,
+    "zip_match": 0.28763,
+    "account_match": 0.79256,
+    "name_and_dob": 0.7455,
+    "ids_agree": 1.57224,
+    "ids_disagree": -1.46598,
+    "name_dob_address": -0.19026,
+    "no_ids_shared": 0.75019
+  },
+  "thresholds": {
+    "auto_link": 0.9931,
+    "review": 0.3338
+  },
+  "targets": {
+    "auto_link_precision": 0.995,
+    "miss_cap": 0.01
+  },
+  "trained_on": {
+    "people_per_world": 4000,
+    "seeds": {
+      "train": 11,
+      "validation": 23,
+      "test": 37
+    }
+  },
+  "tradeoff": [
+    {
+      "precision_target": 0.999,
+      "auto_link_recall": 0.4085
+    },
+    {
+      "precision_target": 0.995,
+      "auto_link_recall": 0.5453
+    },
+    {
+      "precision_target": 0.99,
+      "auto_link_recall": 0.5878
+    },
+    {
+      "precision_target": 0.985,
+      "auto_link_recall": 0.8534
+    },
+    {
+      "precision_target": 0.98,
+      "auto_link_recall": 0.9162
+    },
+    {
+      "precision_target": 0.95,
+      "auto_link_recall": 0.9797
+    }
+  ],
+  "validation": {
+    "candidate_pairs": 4214,
+    "true_pairs": 1623,
+    "blocking_recall": 0.9926,
+    "auto_link_pairs": 887,
+    "auto_link_precision": 0.9955,
+    "auto_link_recall": 0.5441,
+    "review_pairs": 801,
+    "review_true_share": 0.8889,
+    "recall_with_review": 0.9827,
+    "missed_pairs": 28
+  },
+  "test": {
+    "candidate_pairs": 3973,
+    "true_pairs": 1528,
+    "blocking_recall": 0.9928,
+    "auto_link_pairs": 791,
+    "auto_link_precision": 0.9937,
+    "auto_link_recall": 0.5144,
+    "review_pairs": 800,
+    "review_true_share": 0.8938,
+    "recall_with_review": 0.9823,
+    "missed_pairs": 27
+  }
+}

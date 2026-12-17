@@ -1,0 +1,133 @@
+{
+  "seed": 101,
+  "people": 5000,
+  "sent": {
+    "claims": 6915,
+    "broken": 36,
+    "redelivered": 68
+  },
+  "worker": {
+    "processed": 6915,
+    "duplicates": 68,
+    "dead_letters": 36
+  },
+  "messages_per_second": 1166,
+  "topics": {
+    "decided": 6915,
+    "dead_letter": 36,
+    "lag": 0
+  },
+  "stats": {
+    "claims": 6915,
+    "entities": 5946,
+    "decisions": {
+      "auto_link": 969,
+      "new": 5209,
+      "review": 737
+    },
+    "review": {
+      "open": 924
+    },
+    "dead_letters": 36,
+    "claims_per_second": 1148.9
+  },
+  "automatic": {
+    "true_pairs": 2030,
+    "linked_pairs": 1091,
+    "correct_pairs": 1088,
+    "link_precision": 0.9973,
+    "link_recall": 0.536,
+    "ring_claims": 248,
+    "flagged_claims": 289,
+    "fraud_precision": 0.7578,
+    "fraud_recall": 0.8831
+  },
+  "review_queue": 924,
+  "reviewer_answers": {
+    "same": 678,
+    "different": 88
+  },
+  "after_review": {
+    "true_pairs": 2030,
+    "linked_pairs": 1995,
+    "correct_pairs": 1991,
+    "link_precision": 0.998,
+    "link_recall": 0.9808,
+    "ring_claims": 248,
+    "flagged_claims": 289,
+    "fraud_precision": 0.7578,
+    "fraud_recall": 0.8831
+  },
+  "fraud_flags": [
+    {
+      "kind": "account",
+      "surnames": 10,
+      "people": 10,
+      "claims": 10,
+      "amount": 5447.06
+    },
+    {
+      "kind": "account",
+      "surnames": 10,
+      "people": 10,
+      "claims": 10,
+      "amount": 4530.06
+    },
+    {
+      "kind": "account",
+      "surnames": 8,
+      "people": 9,
+      "claims": 9,
+      "amount": 5137.01
+    },
+    {
+      "kind": "account",
+      "surnames": 8,
+      "people": 9,
+      "claims": 9,
+      "amount": 4967.23
+    },
+    {
+      "kind": "account",
+      "surnames": 8,
+      "people": 8,
+      "claims": 8,
+      "amount": 4808.6
+    },
+    {
+      "kind": "account",
+      "surnames": 8,
+      "people": 8,
+      "claims": 8,
+      "amount": 7223.36
+    },
+    {
+      "kind": "account",
+      "surnames": 7,
+      "people": 7,
+      "claims": 7,
+      "amount": 2486.6
+    },
+    {
+      "kind": "account",
+      "surnames": 7,
+      "people": 7,
+      "claims": 7,
+      "amount": 2506.85
+    },
+    {
+      "kind": "account",
+      "surnames": 7,
+      "people": 7,
+      "claims": 7,
+      "amount": 2484.46
+    },
+    {
+      "kind": "account",
+      "surnames": 7,
+      "people": 7,
+      "claims": 7,
+      "amount": 3476.07
+    }
+  ]
+}

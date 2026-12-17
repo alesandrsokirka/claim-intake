@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claim Intake · review desk</title>
+<style>
+:root{color-scheme:light;--page:#f5f6f4;--card:#fff;--line:#e2e5e0;--ink:#1b2422;--muted:#66726f;--accent:#1f5f8b;--accent-ink:#fff;--same:#e7f3ea;--same-ink:#22683a;--diff:#fdf0e4;--diff-ink:#9a5410;--warn:#b3261e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#101413;--card:#181d1c;--line:#2c3432;--ink:#eef1ef;--muted:#9aa6a3;--accent:#5aa7d8;--accent-ink:#0b1418;--same:#16301f;--same-ink:#8fd3a4;--diff:#3a2a14;--diff-ink:#f0b672;--warn:#f2857d}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}h2{font-size:17px;margin:34px 0 4px}
+p.lede,p.note{color:var(--muted);margin:0 0 14px;max-width:780px}
+.synthetic{display:inline-block;margin:10px 0 0;padding:5px 11px;border-radius:30px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);background:var(--card)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin-top:18px}
+.tile,.card,.wrap{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.tile{padding:12px 14px}.tile b{display:block;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:12.5px;color:var(--muted)}.tile small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.card{padding:16px 18px}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.card-head strong{font-size:15px}.card-head span{font-size:12.5px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;font-weight:600;color:var(--muted)}tr:last-child td{border-bottom:0}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.field{color:var(--muted);font-size:12.5px;white-space:nowrap;width:130px}
+td.verdict{width:92px;font-size:12px;white-space:nowrap}
+tr.same td.verdict{color:var(--same-ink)}tr.differs td.verdict{color:var(--diff-ink);font-weight:600}tr.differs td.value{background:var(--diff)}
+tr.blank td.verdict{color:var(--muted)}
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;font-size:14px;padding:9px 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}button:disabled{opacity:.5;cursor:wait}
+kbd{font:inherit;font-size:11.5px;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.75}
+.hint{font-size:12.5px;color:var(--muted);margin-left:auto}.empty{padding:26px;text-align:center;color:var(--muted)}
+.wrap{overflow-x:auto}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+#status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:19px}#status.bad{color:var(--warn)}
+</style></head>
+<body><main>
+<h1>Claim Intake · review desk</h1>
+<p class="lede">Claims arrive as a stream. Each one is compared with everyone already on file: clear repeats are linked automatically, clear strangers are left alone, and the uncertain ones come here for a person to decide.</p>
+<span class="synthetic">Every person on this screen is invented. No real claimant data is used anywhere in this project.</span>
+<div class="tiles" id="tiles"></div><div id="status" role="status"></div>
+
+<h2>Needs a decision</h2>
+<p class="note">Most uncertain first. Fields that disagree are highlighted. Answering “same person” merges the two records.</p>
+<div class="card" id="review"><div class="empty">Loading…</div></div>
+
+<h2>Possible organised fraud</h2>
+<p class="note">One payout account, phone or address used under several unrelated surnames. A family shares a surname, so households are not flagged.</p>
+<div class="wrap"><table id="fraud"></table></div>
+
+<h2>Messages that could not be processed</h2>
+<p class="note">Broken input is set aside with the reason, instead of stopping the stream or being dropped silently.</p>
+<div class="wrap"><table id="dead"></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Number(n||0).toLocaleString('en-US');
+const pct=x=>x==null?'n/a':(x*100).toFixed(1)+'%';
+const LABEL={first_name:'First name',last_name:'Last name',date_of_birth:'Date of birth',address_line:'Address',city:'City',state:'State',postal_code:'ZIP',phone:'Phone',email:'Email',tax_id_last4:'Tax ID, last 4',payment_account:'Payout account',amount:'Amount',channel:'Channel',submitted_at:'Submitted'};
+const JUDGED=new Set(['first_name','last_name','date_of_birth','address_line','city','state','postal_code','phone','email','tax_id_last4','payment_account']);
+let queue=[],fields=[],busy=false;
+async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('Request failed: '+r.status));return r.json()}
+function plain(field,v){v=String(v??'').trim().toLowerCase();if(field==='phone')return v.replace(/\D/g,'').slice(-10);if(field==='postal_code')return v.slice(0,5);if(field==='date_of_birth'){const m=v.match(/^(\d\d)\/(\d\d)\/(\d{4})$/);return m?`${m[3]}-${m[1]}-${m[2]}`:v}return v.replace(/[^a-z0-9@ ]/g,'').replace(/\s+/g,' ')}
+function renderTiles(d){const s=d.stats,q=d.quality,open=(s.review.open||0);
+  const items=[[num(s.claims),'claims processed',s.claims_per_second?`${num(s.claims_per_second)} per second`:''],[num(s.decisions.auto_link||0),'linked automatically',`score ≥ ${d.thresholds.auto_link}`],[num(open),'questions waiting',`${num(s.review.decided||0)} answered`],[pct(q.link_precision),'of links are correct',`${num(q.correct_pairs)} of ${num(q.linked_pairs)} pairs`],[pct(q.link_recall),'of true repeats found',`${num(q.correct_pairs)} of ${num(q.true_pairs)} pairs`],[num(s.dead_letters),'messages set aside','invalid input']];
+  $('tiles').innerHTML=items.map(i=>`<div class="tile"><b>${esc(i[0])}</b><span>${esc(i[1])}</span><small>${esc(i[2])}</small></div>`).join('')}
+function renderReview(){const box=$('review'),item=queue[0];
+  if(!item){box.innerHTML='<div class="empty">Nothing is waiting. New questions appear here as claims arrive.</div>';return}
+  const rows=fields.map(f=>{const a=item.claim[f],b=item.other[f];let cls='',verdict='';
+    if(JUDGED.has(f)){const x=plain(f,a),y=plain(f,b);if(!x||!y){cls='blank';verdict='one is blank'}else if(x===y){cls='same';verdict='✓ matches'}else{cls='differs';verdict='≠ differs'}}
+    return `<tr class="${cls}"><td class="field">${esc(LABEL[f]||f)}</td><td class="value">${esc(a)||'<span class="mono">(blank)</span>'}</td><td class="value">${esc(b)||'<span class="mono">(blank)</span>'}</td><td class="verdict">${verdict}</td></tr>`}).join('');
+  box.innerHTML=`<div class="card-head"><strong>Are these the same person?</strong><span>Model score ${item.score.toFixed(2)} · ${queue.length} loaded</span></div>
+  <div class="wrap" style="border:0"><table><tr><th></th><th>New claim <span class="mono">${esc(item.claim.claim_id)}</span></th><th>On file <span class="mono">${esc(item.other.claim_id)}</span>${item.other_entity_claims>1?` (${item.other_entity_claims} claims under this person)`:''}</th><th></th></tr>${rows}</table></div>
+  <div class="actions"><button class="primary" id="same">Same person<kbd>S</kbd></button><button id="different">Different people<kbd>D</kbd></button><span class="hint">Decisions are saved immediately.</span></div>`;
+  $('same').onclick=()=>decide('same');$('different').onclick=()=>decide('different')}
+async function decide(decision){const item=queue[0];if(!item||busy)return;busy=true;document.querySelectorAll('.actions button').forEach(b=>b.disabled=true);
+  try{const r=await api('/api/review/'+item.review_id,{decision});$('status').className='';$('status').textContent=decision==='same'?`Merged: ${r.claims_moved||0} claim(s) now under one person.`:'Kept as two different people.';queue.shift();if(queue.length<3)await loadQueue();renderReview();refresh()}
+  catch(e){$('status').className='bad';$('status').textContent=e.message;renderReview()}finally{busy=false}}
+async function loadQueue(){const d=await api('/api/review?limit=12');fields=d.fields;const have=new Set(queue.map(q=>q.review_id));queue=queue.concat(d.items.filter(i=>!have.has(i.review_id)))}
+async function refresh(){try{renderTiles(await api('/api/stats'));
+  const f=await api('/api/fraud');$('fraud').innerHTML=f.flags.length?'<tr><th>Shared</th><th>Value</th><th class="num">Surnames</th><th class="num">People</th><th class="num">Claims</th><th class="num">Amount</th><th>Claims involved</th></tr>'+f.flags.map(x=>`<tr><td>${esc(x.kind)}</td><td class="mono">${esc(x.value)}</td><td class="num">${x.surnames}</td><td class="num">${x.people}</td><td class="num">${x.claims}</td><td class="num">$${num(x.amount)}</td><td class="mono">${esc(x.claim_ids.join(' '))}</td></tr>`).join(''):'<tr><td class="empty">Nothing flagged yet.</td></tr>';
+  const dl=await api('/api/dead-letters');$('dead').innerHTML=dl.items.length?'<tr><th>Reason</th><th>Start of message</th></tr>'+dl.items.map(x=>`<tr><td>${esc(x.reason)}</td><td class="mono">${esc(x.raw)}</td></tr>`).join(''):'<tr><td class="empty">No broken messages so far.</td></tr>';
+  if(!queue.length){await loadQueue();renderReview()}}catch(e){$('status').className='bad';$('status').textContent='Cannot reach the service: '+e.message}}
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='s'||e.key==='S')decide('same');if(e.key==='d'||e.key==='D')decide('different')});
+refresh();setInterval(refresh,4000);
+</script></body></html>

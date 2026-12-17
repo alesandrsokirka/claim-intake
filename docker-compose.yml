@@ -1,0 +1,69 @@
+# The full system: a Kafka-compatible stream (Redpanda), PostgreSQL, the resolver and the review desk.
+#   docker compose up --build          then open http://localhost:8088
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://redpanda:9092
+      - --default-log-level=warn
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  topics:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    depends_on:
+      redpanda: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "-c"]
+    # one partition: claims must be resolved in arrival order
+    command: ["rpk topic create claims.submitted claims.dead-letter claims.decided -p 1 -X brokers=redpanda:9092 || true"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: intake
+      POSTGRES_PASSWORD: intake-local-only
+      POSTGRES_DB: intake
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intake -d intake"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  resolver:
+    build: .
+    command: ["python", "-m", "claim_intake.worker"]
+    environment: &app-env
+      DATABASE_URL: postgresql://intake:intake-local-only@postgres:5432/intake
+      KAFKA_BOOTSTRAP: redpanda:9092
+    depends_on:
+      postgres: {condition: service_healthy}
+      topics: {condition: service_completed_successfully}
+    restart: on-failure
+
+  api:
+    build: .
+    command: ["uvicorn", "claim_intake.api:app", "--host", "0.0.0.0", "--port", "8088"]
+    environment: *app-env
+    ports: ["127.0.0.1:8088:8088"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  producer:
+    build: .
+    command: ["python", "-m", "claim_intake.producer"]
+    environment:
+      <<: *app-env
+      PEOPLE: ${PEOPLE:-3000}
+      SEED: ${SEED:-101}
+      RATE: ${RATE:-80}
+    depends_on:
+      topics: {condition: service_completed_successfully}
+      resolver: {condition: service_started}

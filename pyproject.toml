@@ -1,0 +1,31 @@
+[project]
+name = "claim-intake"
+version = "0.1.0"
+description = "Streaming identity resolution and fraud screening for claims intake, on fully synthetic data"
+requires-python = ">=3.11"
+dependencies = [
+    "faker>=30",
+    "rapidfuzz>=3",
+    "jellyfish>=1",
+    "psycopg[binary]>=3.2",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "confluent-kafka>=2.5",
+]
+
+[project.optional-dependencies]
+train = ["scikit-learn>=1.5", "numpy>=1.26"]
+dev = ["pytest>=8", "httpx>=0.27", "pgserver>=0.1.4", "scikit-learn>=1.5", "numpy>=1.26"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["claim_intake"]
+
+[tool.setuptools.package-data]
+claim_intake = ["model.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
