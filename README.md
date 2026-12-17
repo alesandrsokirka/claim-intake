@@ -7,6 +7,8 @@ automatically, clear strangers are left alone, and the uncertain ones go to a pe
 shows the two records side by side. Shared payout accounts, phones and addresses across unrelated surnames are
 flagged as possible organised fraud.
 
+**[Try the review desk in your browser](https://huggingface.co/spaces/ASokirka/claim-intake)** (a read-only snapshot of one run)
+
 ![The review desk](docs/review-desk.jpg)
 
 > Every person in this project is invented by a generator in this repository. Phone numbers use the 555-01xx
@@ -119,6 +121,8 @@ pytest -q                          # 36 tests, against a real PostgreSQL
 python -m claim_intake.train       # retrain, re-pick both thresholds, rewrite model.json
 python -m claim_intake.evaluate    # rerun the table above
 ```
+
+The browser demo is built by `python scripts/build_space.py`.
 
 CI runs the tests against a PostgreSQL service, then starts the whole Docker stack and drives it from the
 outside with [`scripts/smoke.py`](scripts/smoke.py).

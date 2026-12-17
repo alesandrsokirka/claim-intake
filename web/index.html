@@ -54,22 +54,30 @@ const pct=x=>x==null?'n/a':(x*100).toFixed(1)+'%';
 const LABEL={first_name:'First name',last_name:'Last name',date_of_birth:'Date of birth',address_line:'Address',city:'City',state:'State',postal_code:'ZIP',phone:'Phone',email:'Email',tax_id_last4:'Tax ID, last 4',payment_account:'Payout account',amount:'Amount',channel:'Channel',submitted_at:'Submitted'};
 const JUDGED=new Set(['first_name','last_name','date_of_birth','address_line','city','state','postal_code','phone','email','tax_id_last4','payment_account']);
 let queue=[],fields=[],busy=false;
-async function api(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('Request failed: '+r.status));return r.json()}
+const SNAPSHOT=false;   // true in the static demo: one frozen pipeline run, decisions stay in the browser
+let snap=null,answered=0,agreed=0;
+async function snapshotApi(path,body){if(!snap)snap=await (await fetch('data.json')).json();
+  if(body){const id=+path.split('/').pop(),i=snap.review.items.findIndex(x=>x.review_id===id),item=snap.review.items.splice(i,1)[0];
+    const r=snap.stats.stats.review;r.open=Math.max(0,(r.open||0)-1);r.decided=(r.decided||0)+1;answered++;if(item.truth===body.decision)agreed++;
+    return {decision:body.decision,claims_moved:1,truth:item.truth}}
+  if(path.startsWith('/api/stats'))return snap.stats;if(path.startsWith('/api/review'))return {fields:snap.review.fields,items:snap.review.items.slice(0,12)};
+  if(path.startsWith('/api/fraud'))return snap.fraud;return snap.dead}
+async function api(path,body){if(SNAPSHOT)return snapshotApi(path,body);const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('Request failed: '+r.status));return r.json()}
 function plain(field,v){v=String(v??'').trim().toLowerCase();if(field==='phone')return v.replace(/\D/g,'').slice(-10);if(field==='postal_code')return v.slice(0,5);if(field==='date_of_birth'){const m=v.match(/^(\d\d)\/(\d\d)\/(\d{4})$/);return m?`${m[3]}-${m[1]}-${m[2]}`:v}return v.replace(/[^a-z0-9@ ]/g,'').replace(/\s+/g,' ')}
 function renderTiles(d){const s=d.stats,q=d.quality,open=(s.review.open||0);
   const items=[[num(s.claims),'claims processed',s.claims_per_second?`${num(s.claims_per_second)} per second`:''],[num(s.decisions.auto_link||0),'linked automatically',`score ≥ ${d.thresholds.auto_link}`],[num(open),'questions waiting',`${num(s.review.decided||0)} answered`],[pct(q.link_precision),'of links are correct',`${num(q.correct_pairs)} of ${num(q.linked_pairs)} pairs`],[pct(q.link_recall),'of true repeats found',`${num(q.correct_pairs)} of ${num(q.true_pairs)} pairs`],[num(s.dead_letters),'messages set aside','invalid input']];
   $('tiles').innerHTML=items.map(i=>`<div class="tile"><b>${esc(i[0])}</b><span>${esc(i[1])}</span><small>${esc(i[2])}</small></div>`).join('')}
 function renderReview(){const box=$('review'),item=queue[0];
-  if(!item){box.innerHTML='<div class="empty">Nothing is waiting. New questions appear here as claims arrive.</div>';return}
+  if(!item){box.innerHTML=`<div class="empty">${SNAPSHOT?'That was every question in this demo. Reload the page to start again.':'Nothing is waiting. New questions appear here as claims arrive.'}</div>`;return}
   const rows=fields.map(f=>{const a=item.claim[f],b=item.other[f];let cls='',verdict='';
     if(JUDGED.has(f)){const x=plain(f,a),y=plain(f,b);if(!x||!y){cls='blank';verdict='one is blank'}else if(x===y){cls='same';verdict='✓ matches'}else{cls='differs';verdict='≠ differs'}}
     return `<tr class="${cls}"><td class="field">${esc(LABEL[f]||f)}</td><td class="value">${esc(a)||'<span class="mono">(blank)</span>'}</td><td class="value">${esc(b)||'<span class="mono">(blank)</span>'}</td><td class="verdict">${verdict}</td></tr>`}).join('');
   box.innerHTML=`<div class="card-head"><strong>Are these the same person?</strong><span>Model score ${item.score.toFixed(2)} · ${queue.length} loaded</span></div>
   <div class="wrap" style="border:0"><table><tr><th></th><th>New claim <span class="mono">${esc(item.claim.claim_id)}</span></th><th>On file <span class="mono">${esc(item.other.claim_id)}</span>${item.other_entity_claims>1?` (${item.other_entity_claims} claims under this person)`:''}</th><th></th></tr>${rows}</table></div>
-  <div class="actions"><button class="primary" id="same">Same person<kbd>S</kbd></button><button id="different">Different people<kbd>D</kbd></button><span class="hint">Decisions are saved immediately.</span></div>`;
+  <div class="actions"><button class="primary" id="same">Same person<kbd>S</kbd></button><button id="different">Different people<kbd>D</kbd></button><span class="hint">${SNAPSHOT?'Demo: your answer is checked, nothing is saved.':'Decisions are saved immediately.'}</span></div>`;
   $('same').onclick=()=>decide('same');$('different').onclick=()=>decide('different')}
 async function decide(decision){const item=queue[0];if(!item||busy)return;busy=true;document.querySelectorAll('.actions button').forEach(b=>b.disabled=true);
-  try{const r=await api('/api/review/'+item.review_id,{decision});$('status').className='';$('status').textContent=decision==='same'?`Merged: ${r.claims_moved||0} claim(s) now under one person.`:'Kept as two different people.';queue.shift();if(queue.length<3)await loadQueue();renderReview();refresh()}
+  try{const r=await api('/api/review/'+item.review_id,{decision});$('status').className='';$('status').textContent=SNAPSHOT?`The generator's answer: ${r.truth==='same'?'same person':'different people'}. ${r.truth===decision?'You were right':'Not this time'} (${agreed} of ${answered} so far).`:decision==='same'?`Merged: ${r.claims_moved||0} claim(s) now under one person.`:'Kept as two different people.';queue.shift();if(queue.length<3)await loadQueue();renderReview();refresh()}
   catch(e){$('status').className='bad';$('status').textContent=e.message;renderReview()}finally{busy=false}}
 async function loadQueue(){const d=await api('/api/review?limit=12');fields=d.fields;const have=new Set(queue.map(q=>q.review_id));queue=queue.concat(d.items.filter(i=>!have.has(i.review_id)))}
 async function refresh(){try{renderTiles(await api('/api/stats'));
@@ -77,5 +85,6 @@ async function refresh(){try{renderTiles(await api('/api/stats'));
   const dl=await api('/api/dead-letters');$('dead').innerHTML=dl.items.length?'<tr><th>Reason</th><th>Start of message</th></tr>'+dl.items.map(x=>`<tr><td>${esc(x.reason)}</td><td class="mono">${esc(x.raw)}</td></tr>`).join(''):'<tr><td class="empty">No broken messages so far.</td></tr>';
   if(!queue.length){await loadQueue();renderReview()}}catch(e){$('status').className='bad';$('status').textContent='Cannot reach the service: '+e.message}}
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='s'||e.key==='S')decide('same');if(e.key==='d'||e.key==='D')decide('different')});
-refresh();setInterval(refresh,4000);
+if(SNAPSHOT){document.querySelector('.synthetic').insertAdjacentHTML('afterend',' <span class="synthetic">Read-only demo of one pipeline run · <a href="https://github.com/alesandrsokirka/claim-intake" style="color:var(--accent)">code and measurements on GitHub</a></span>')}
+refresh();if(!SNAPSHOT)setInterval(refresh,4000);
 </script></body></html>
